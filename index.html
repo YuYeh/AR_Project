@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="基於 AR.js 與 Three.js 的 WebAR 互動專題作品集：Danboard Story 與 AR Shooting Game。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpolygon points='32,10 52,22 52,42 32,54 12,42 12,22' fill='none' stroke='%2338bdf8' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23818cf8'/%3E%3C/svg%3E" />
+  <title>WebAR Portfolio — Danboard Story &amp; AR Shooting Game</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-elev: rgba(17, 25, 43, 0.72);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hover: rgba(56, 189, 248, 0.48);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-3: #34d399;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.15), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(129, 140, 248, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 90%, rgba(52, 211, 153, 0.08), transparent 40%),
+        var(--bg);
+      line-height: 1.65;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    a:focus-visible,
+    button:focus-visible,
+    summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85em;
+      padding: 0.12em 0.42em;
+      border-radius: 5px;
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 4rem;
+    }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      padding: 2.5rem 2rem;
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.88), rgba(30, 41, 59, 0.62));
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.14), transparent 45%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.28rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .hero h1 {
+      margin: 0.9rem 0 0.65rem;
+      font-size: clamp(1.75rem, 4vw, 2.5rem);
+      line-height: 1.22;
+      background: linear-gradient(90deg, #f8fafc, #bae6fd 55%, #c7d2fe);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 720px;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .tech-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1.35rem;
+    }
+
+    .chip {
+      font-size: 0.78rem;
+      padding: 0.26rem 0.68rem;
+      border-radius: 8px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+    }
+
+    .notice {
+      margin-top: 1.4rem;
+      padding: 0.85rem 1.05rem;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+    }
+
+    .notice strong { color: #f8fafc; }
+
+    /* Section header */
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 2.75rem 0 1.2rem;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: #f8fafc;
+      letter-spacing: 0.01em;
+    }
+
+    .section-head span {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    /* Core project cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.4rem;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      padding: 1.6rem;
+      border-radius: 18px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-hover);
+    }
+
+    .card-cover {
+      position: relative;
+      margin: -1.6rem -1.6rem 1.25rem;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      border-radius: 17px 17px 0 0;
+      border-bottom: 1px solid var(--border);
+      background: #020617;
+      cursor: pointer;
+    }
+
+    .card-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+
+    .card-cover:hover img {
+      transform: scale(1.04);
+    }
+
+    .card-cover-hint {
+      position: absolute;
+      right: 0.65rem;
+      bottom: 0.65rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      color: #f8fafc;
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      backdrop-filter: blur(6px);
+    }
+
+    .card-badge {
+      align-self: flex-start;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      margin-bottom: 0.75rem;
+      color: var(--accent-3);
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+    }
+
+    .card-badge.indigo {
+      color: #a5b4fc;
+      background: rgba(129, 140, 248, 0.14);
+      border-color: rgba(129, 140, 248, 0.32);
+    }
+
+    .card h3 {
+      margin: 0 0 0.5rem;
+      font-size: 1.25rem;
+      color: #f8fafc;
+    }
+
+    .card-desc {
+      margin: 0 0 1rem;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .highlights {
+      margin: 0 0 1.25rem;
+      padding-left: 1.15rem;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+
+    .highlights li { margin: 0.28rem 0; }
+
+    .actions {
+      margin-top: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.58rem 1rem;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      color: #06131f;
+      background: linear-gradient(135deg, #38bdf8, #60a5fa);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #7dd3fc, #93c5fd);
+    }
+
+    .btn-secondary {
+      color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.85);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--border-hover);
+      background: rgba(30, 41, 59, 1);
+    }
+
+    .sub-links {
+      margin-top: 1rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 0.9rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .sub-links a {
+      color: #93c5fd;
+    }
+
+    .sub-links a:hover { text-decoration: underline; }
+
+    /* Tech highlights strip */
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    .mini-card {
+      padding: 1.15rem 1.25rem;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+    }
+
+    .mini-card h4 {
+      margin: 0 0 0.35rem;
+      font-size: 0.95rem;
+      color: var(--accent);
+    }
+
+    .mini-card p {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* Collapsible archive */
+    details.archive {
+      margin-top: 1rem;
+      border-radius: 16px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    details.archive summary {
+      padding: 1.05rem 1.35rem;
+      font-weight: 600;
+      font-size: 0.96rem;
+      color: #f1f5f9;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.archive summary::-webkit-details-marker { display: none; }
+
+    details.archive summary::after {
+      content: "展開列表 ▾";
+      font-size: 0.82rem;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    details.archive[open] summary::after {
+      content: "收合列表 ▴";
+    }
+
+    .archive-body {
+      padding: 0 1.35rem 1.35rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .archive-group-title {
+      margin: 1rem 0 0.45rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .exp-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 0.5rem;
+    }
+
+    .exp-list a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.55rem 0.8rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid transparent;
+      color: #cbd5e1;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .exp-list a:hover {
+      border-color: var(--border-hover);
+      color: #ffffff;
+    }
+
+    .exp-tag {
+      font-size: 0.72rem;
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+
+    footer {
+      margin-top: 3.2rem;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(6px);
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 1.5rem;
+      border-radius: 18px;
+      background: #0f172a;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .modal h3 {
+      margin: 0 0 0.4rem;
+      font-size: 1.15rem;
+      color: #f8fafc;
+    }
+
+    .modal p {
+      margin: 0 0 1rem;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .modal-img-wrap {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 1rem;
+      display: inline-block;
+      max-width: 100%;
+    }
+
+    .modal-img-wrap.dark {
+      background: #020617;
+      padding: 0.4rem;
+    }
+
+    .modal img {
+      display: block;
+      max-width: 100%;
+      max-height: 55vh;
+      height: auto;
+      margin: 0 auto;
+      border-radius: 6px;
+    }
+
+    .modal-tabs {
+      display: none;
+      justify-content: center;
+      gap: 0.45rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .modal-tabs.show { display: flex; }
+
+    .modal-tab {
+      padding: 0.35rem 0.78rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid var(--border);
+    }
+
+    .modal-tab.active {
+      color: #06131f;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .modal-loading {
+      display: none;
+      padding: 1.5rem 0.5rem;
+      font-size: 0.86rem;
+      color: var(--accent);
+    }
+
+    .modal-loading.show { display: block; }
+
+    .modal-actions {
+      margin-top: 1.1rem;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Hero -->
+    <header class="hero">
+      <div class="eyebrow">WebAR Capstone Portfolio · AR.js &amp; Three.js</div>
+      <h1>網頁擴增實境互動專題作品集</h1>
+      <p>
+        基於 <strong>AR.js（JSARToolKit5）</strong> 與 <strong>Three.js（WebGL）</strong> 開發的免安裝 WebAR 互動應用，涵蓋 3D 程式建模、物理拋物線碰撞、自主尋路代理與雙圖卡六角網格座標演算。
+      </p>
+      <div class="tech-row">
+        <span class="chip">WebAR / AR.js</span>
+        <span class="chip">Three.js / WebGL</span>
+        <span class="chip">3D Physics &amp; Collision</span>
+        <span class="chip">Steering Agent AI</span>
+        <span class="chip">Hexagonal Grid (Cube/Axial)</span>
+        <span class="chip">Multi-pass HUD Rendering</span>
+        <span class="chip">Custom Marker Ratio (0.8)</span>
+      </div>
+      <div class="notice">
+        <strong>本地測試提示：</strong>
+        WebAR 需透過 <strong>localhost</strong> 或 <strong>HTTPS</strong> 伺服器開啟以取得攝影機權限。點擊下方卡片中的「預覽圖卡」即可直接以手機對著螢幕掃描測試，無須列印紙本。
+      </div>
+    </header>
+
+    <!-- Core Projects -->
+    <section>
+      <div class="section-head">
+        <h2>核心專題應用</h2>
+        <span>兩大完整互動式 WebAR 系統</span>
+      </div>
+
+      <div class="grid-2">
+        <!-- Project 1: Danboard -->
+        <article class="card">
+          <div class="card-cover" onclick="openMarkerModal('Danboard Story 實機畫面（Play Basketball 2.0）', '手機實機掃描實體球場圖卡，即時呈現 3D 阿楞、拋物線軌跡與 HUD 蓄力條。', 'assets/previews/danboard-play.jpg', 'assets/previews/danboard-play.jpg', true)">
+            <img src="assets/previews/danboard-play.jpg" alt="Danboard Story 實機預覽圖" loading="lazy" />
+            <span class="card-cover-hint">點擊放大</span>
+          </div>
+          <span class="card-badge">Core Project 01 · Interactive AR Story</span>
+          <h3>Danboard Story</h3>
+          <p class="card-desc">
+            結合實體繪本圖卡與觸控互動的 3D 籃球小遊戲，掃描圖卡即可在真實桌面展開具即時陰影的 3D 阿楞角色與球場。
+          </p>
+          <ul class="highlights">
+            <li>純程式階層關節建模（頭、雙臂、雙腿、四片裙擺連動）</li>
+            <li>拋物線初速解析求解 + 籃板平面與圓環籃框碰撞反射</li>
+            <li>獨立正交 HUD 蓄力條、預測軌跡線與 AI 隨機走位尋路</li>
+            <li>客製化 <code>setPattRatio(0.8)</code> 縮小圖卡黑框比例</li>
+          </ul>
+          <div class="actions">
+            <a class="btn btn-primary" href="apps/danboard/danboardStoryPlayBasketball_2.0.html">啟動 Play Basketball 2.0</a>
+            <a class="btn btn-secondary" href="apps/danboard/DanboardStory(final).html">Danboard Story (final)</a>
+            <button class="btn btn-secondary" type="button" onclick="openDanboardMarkers()">預覽圖卡（雙圖卡）</button>
+            <button class="btn btn-secondary" type="button" onclick="openMarkerModal('Danboard Story Demo 錄影', '檔案約 27MB，首次點擊將載入實機操作錄影 GIF。', 'assets/gifs/5.gif', 'assets/gifs/5.gif', true)">觀看 Demo GIF</button>
+          </div>
+          <div class="sub-links">
+            <span>相關版本與素材：</span>
+            <a href="apps/danboard/danboardStoryByMarkerBasketball.html">By Marker Basketball</a>
+            <a href="docs/marker-print/pattern-file/DanboardPlay.pdf" target="_blank" rel="noopener noreferrer">圖卡 PDF</a>
+            <a href="docs/qrcode/Danboard Story(QRcode).pdf" target="_blank" rel="noopener noreferrer">QR Code 文件</a>
+          </div>
+        </article>
+
+        <!-- Project 2: Shooting Game -->
+        <article class="card">
+          <div class="card-cover" onclick="openMarkerModal('AR Shooting Game 實機畫面', '同時追蹤 Hiro 與 Kanji 兩張圖卡，呈現紅藍六角基地、橘色拋物線彈道與 HUD 扇形瞄準器。', 'assets/previews/shooting-game.jpg', 'assets/previews/shooting-game.jpg', true)">
+            <img src="assets/previews/shooting-game.jpg" alt="AR Shooting Game 實機預覽圖" loading="lazy" />
+            <span class="card-cover-hint">點擊放大</span>
+          </div>
+          <span class="card-badge indigo">Core Project 02 · Dual-Marker AR Game</span>
+          <h3>AR Shooting Game</h3>
+          <p class="card-desc">
+            概念為雙人各自連線並同步的桌面 AR 對戰遊戲：同時追蹤兩張實體圖卡建立紅藍六角基地，即時計算雙基地間 3D 相對距離與方向，輪流發射砲彈轟炸敵方六角格。
+          </p>
+          <ul class="highlights">
+            <li><code>worldToLocal</code> / <code>localToWorld</code> 動態雙圖卡空間定位</li>
+            <li>Cube / Axial 六角網格座標系統（半徑 N=4，共 61 格獨立血量）</li>
+            <li>中心格與六鄰格濺射傷害、圓柱下沉變色與著色擴散特效</li>
+            <li>HUD 扇形瞄準與 Socket.IO 雙人連線回合同步</li>
+          </ul>
+          <div class="actions">
+            <a class="btn btn-primary" href="apps/shooting-game/ShootingGame.html">啟動 AR Shooting Game</a>
+            <button class="btn btn-secondary" type="button" onclick="openMarkerModal('Hiro 圖卡預覽（需搭配 Kanji 雙圖卡）', '本遊戲需同時辨識 Hiro（紅方）與 Kanji（藍方）兩張圖卡，完整雙圖卡排版請點下方下載 PDF。', 'docs/marker-print/pattern-image/pattern-hiro.png', 'docs/marker-print/pattern-file/10x10(hiro_kanjii).pdf', false)">預覽圖卡 / PDF</button>
+          </div>
+          <div class="sub-links">
+            <span>雙圖卡列印檔：</span>
+            <a href="docs/marker-print/pattern-file/10x10(hiro_kanjii).pdf" target="_blank" rel="noopener noreferrer">10×10 cm PDF</a>
+            <a href="docs/marker-print/pattern-file/7x7(hiro_kanjii).pdf" target="_blank" rel="noopener noreferrer">7×7 cm PDF</a>
+            <a href="experiments/DistanceTest.html">Distance Test</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Engineering Highlights -->
+    <section>
+      <div class="section-head">
+        <h2>技術架構亮點</h2>
+        <span>純原生 JavaScript（無外部打包框架）實作核心圖學與物理邏輯</span>
+      </div>
+      <div class="tech-grid">
+        <div class="mini-card">
+          <h4>解析式拋物線物理</h4>
+          <p>依實時目標距離與高度差求解初速 <code>v<sub>0</sub></code>，結合小步長數值積分生成虛線預測彈道。</p>
+        </div>
+        <div class="mini-card">
+          <h4>六角網格座標演算法</h4>
+          <p>實作 Axial ↔ Cube 座標轉換與四捨五入反查，以 <code>O(1)</code> 時間將 3D 砲彈落點映射至六角陣列。</p>
+        </div>
+        <div class="mini-card">
+          <h4>多階段 HUD 渲染</h4>
+          <p>關閉自動清除並疊加正交攝影機層（<code>sceneHUD</code>），讓觸控按鈕與蓄力條穩定懸浮於 AR 畫面。</p>
+        </div>
+        <div class="mini-card">
+          <h4>AI 尋路與關節動畫</h4>
+          <p>以 Steering Behavior 驅動角色自動走往目標點並面朝籃框，搭配父子關節階層連動四肢與裙擺。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Development Archive -->
+    <section>
+      <div class="section-head">
+        <h2>開發演進與早期實驗歸檔</h2>
+        <span>保留專題從前期測試到最終整合的完整研發紀錄</span>
+      </div>
+
+      <details class="archive">
+        <summary>檢視全部演進版本與技術實驗頁面（共 19 項）</summary>
+        <div class="archive-body">
+          <div class="archive-group-title">Danboard Story 早期迭代版本</div>
+          <ul class="exp-list">
+            <li><a href="apps/danboard/danboard.html"><span>Danboard (side)</span><span class="exp-tag">hiro</span></a></li>
+            <li><a href="apps/danboard/danboardStory-no-shadow.html"><span>Danboard Story (no shadow)</span><span class="exp-tag">hiro</span></a></li>
+            <li><a href="apps/danboard/danboardStory-no-shadow-2.0.html"><span>Danboard Story (no shadow 2.0)</span><span class="exp-tag">hiro</span></a></li>
+            <li><a href="apps/danboard/danboardStory.html"><span>Danboard Story (shadow)</span><span class="exp-tag">hiro</span></a></li>
+            <li><a href="apps/danboard/danboardStoryByMarkerBasketball_2.0.html"><span>Danboard Story (By Marker Basketball 2.0)</span><span class="exp-tag">basketball</span></a></li>
+            <li><a href="apps/danboard/danboardStoryPlayBasketball.html"><span>Danboard Story (Play Basketball)</span><span class="exp-tag">basketball</span></a></li>
+          </ul>
+
+          <div class="archive-group-title">前期 AR / WebGL 技術實驗</div>
+          <ul class="exp-list">
+            <li><a href="experiments/DistanceTest.html"><span>Distance Test</span><span class="exp-tag">hiro + kanji</span></a></li>
+            <li><a href="experiments/carRotating.html"><span>Car Rotating</span><span class="exp-tag">hiro</span></a></li>
+            <li><a href="experiments/carRotatingByMarker-one.html"><span>Car Rotating By Marker-one</span><span class="exp-tag">one</span></a></li>
+            <li><a href="experiments/carRotatingByMarker-one-2.html"><span>Car Rotating By Marker-one-2</span><span class="exp-tag">one</span></a></li>
+            <li><a href="experiments/carRotating-test.html"><span>Car Rotating Test</span><span class="exp-tag">one</span></a></li>
+            <li><a href="experiments/nametag-testBySunColor.html"><span>Nametag Test By Sun Color</span><span class="exp-tag">sun-2</span></a></li>
+            <li><a href="experiments/nametag-testBySunGrayscale.html"><span>Nametag Test By Sun Grayscale</span><span class="exp-tag">sun-gray</span></a></li>
+            <li><a href="experiments/nametag.html"><span>Nametag</span><span class="exp-tag">WebGL</span></a></li>
+            <li><a href="experiments/basketballNet.html"><span>Basketball Net</span><span class="exp-tag">hiro</span></a></li>
+            <li><a href="experiments/webgl_animation_cloth.html"><span>WebGL Animation Cloth</span><span class="exp-tag">Cloth.js</span></a></li>
+            <li><a href="experiments/toaster.html"><span>Toaster</span><span class="exp-tag">hiro</span></a></li>
+            <li><a href="experiments/videoTexture.html"><span>Video Texture</span><span class="exp-tag">WebGL</span></a></li>
+            <li><a href="experiments/videoTexture-test.html"><span>Video Texture Test</span><span class="exp-tag">Archive</span></a></li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <footer>
+      AR_Project · WebAR Capstone Portfolio · Built with AR.js &amp; Three.js ·
+      <a href="https://github.com/YuYeh/AR_Project" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;">GitHub Repository</a>
+      · MIT License
+    </footer>
+  </div>
+
+  <!-- Marker / GIF Preview Modal -->
+  <div id="previewModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" onclick="if(event.target===this) closeMarkerModal()">
+    <div class="modal">
+      <h3 id="modalTitle"></h3>
+      <p id="modalDesc"></p>
+      <div id="modalTabs" class="modal-tabs"></div>
+      <div id="modalLoading" class="modal-loading">正在載入預覽影像...</div>
+      <div id="modalImgWrap" class="modal-img-wrap">
+        <img id="modalImg" src="" alt="Preview" />
+      </div>
+      <div class="modal-actions">
+        <a id="modalDownload" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer">開啟原始檔案 / PDF</a>
+        <button class="btn btn-secondary" type="button" onclick="closeMarkerModal()">關閉視窗</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var modalImgEl = document.getElementById('modalImg');
+    var modalWrapEl = document.getElementById('modalImgWrap');
+    var modalLoadingEl = document.getElementById('modalLoading');
+    var modalTabsEl = document.getElementById('modalTabs');
+
+    modalImgEl.onload = function () {
+      modalLoadingEl.classList.remove('show');
+      modalWrapEl.style.display = 'inline-block';
+    };
+
+    modalImgEl.onerror = function () {
+      modalLoadingEl.textContent = '無法載入預覽影像，請點擊下方按鈕開啟原始檔案。';
+    };
+
+    function setModalPreview(title, desc, imgSrc, downloadHref, darkBg) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalDesc').textContent = desc;
+      document.getElementById('modalDownload').href = downloadHref;
+      modalWrapEl.className = darkBg ? 'modal-img-wrap dark' : 'modal-img-wrap';
+      modalWrapEl.style.display = 'none';
+      modalLoadingEl.textContent = '正在載入預覽影像...';
+      modalLoadingEl.classList.add('show');
+      modalImgEl.removeAttribute('src');
+      modalImgEl.src = imgSrc;
+    }
+
+    function openMarkerModal(title, desc, imgSrc, downloadHref, darkBg) {
+      modalTabsEl.classList.remove('show');
+      modalTabsEl.innerHTML = '';
+      setModalPreview(title, desc, imgSrc, downloadHref, darkBg);
+      document.getElementById('previewModal').classList.add('open');
+    }
+
+    function openDanboardMarkers() {
+      var markers = [
+        {
+          label: 'markerPlay（互動投籃）',
+          title: 'Danboard Story 圖卡（markerPlay）',
+          desc: '以手機開啟 Play Basketball 2.0 或 final 版後直接掃描此圖卡，按住右下角按鈕蓄力投籃。',
+          img: 'docs/marker-print/pattern-image/markerPlay.png',
+          pdf: 'docs/marker-print/pattern-file/DanboardPlay.pdf'
+        },
+        {
+          label: 'basketball（靜態定格）',
+          title: 'Danboard Story 圖卡（basketball）',
+          desc: '適用於 By Marker Basketball 與 final 版之靜態投籃場景展示。',
+          img: 'docs/marker-print/pattern-image/basketball-marker.png',
+          pdf: 'docs/marker-print/pattern-file/DanboardStory.pdf'
+        }
+      ];
+
+      modalTabsEl.innerHTML = '';
+      markers.forEach(function (item, idx) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = idx === 0 ? 'modal-tab active' : 'modal-tab';
+        btn.textContent = item.label;
+        btn.onclick = function () {
+          Array.prototype.forEach.call(modalTabsEl.children, function (c) { c.classList.remove('active'); });
+          btn.classList.add('active');
+          setModalPreview(item.title, item.desc, item.img, item.pdf, false);
+        };
+        modalTabsEl.appendChild(btn);
+      });
+      modalTabsEl.classList.add('show');
+      setModalPreview(markers[0].title, markers[0].desc, markers[0].img, markers[0].pdf, false);
+      document.getElementById('previewModal').classList.add('open');
+    }
+
+    function closeMarkerModal() {
+      document.getElementById('previewModal').classList.remove('open');
+      modalLoadingEl.classList.remove('show');
+      modalImgEl.removeAttribute('src');
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeMarkerModal();
+    });
+  </script>
+</body>
+</html>
